@@ -1,0 +1,60 @@
+# Environment and secrets
+.env
+.env.*
+.venv/
+venv/
+
+# Python caches and tooling
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+.pytype/
+.ruff_cache/
+.cache/
+
+# OS / Editors
+.DS_Store
+.vscode/
+.idea/
+*.code-workspace
+
+# Node/Frontend (future Angular/Node workspace)
+node_modules/
+dist/
+build/
+
+# Logs and temp
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Project artifacts (keep source .xlsx, ignore generated outputs)
+Excel/json/
+Excel/parquet/
+Excel/*.json
+Excel/*.json.gz
+Excel/*.parquet.zip
+Excel/~$*.xlsx  # Excel temp files
+
+# If you decide to ignore all Excel workbooks, uncomment the next line and re-add specific fixtures with ! exceptions
+# Excel/*.xlsx
+
+# Plot/chart artifacts (if ever written to disk)
+*.png
+*.svg
+*.html
+
+# Uvicorn/dev artifacts that might be saved locally
+dashboard_buddy_uvicorn.out
+
+# Cline rules should be tracked; remove ignore for .clinerules if it was present previously
+# .clinerules (do not ignore)

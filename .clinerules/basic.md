@@ -1,0 +1,2 @@
+- The app will be used in several languages, never use any word-lists, but let the LLM do any language related work
+- Be aware that the user may upload any excel file, NEVER use any hard-coded word-lists or other hard coded words to determine which worksheets or colummns to use! The app must work with any worksheet in any language!!
