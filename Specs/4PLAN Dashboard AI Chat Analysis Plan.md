@@ -59,6 +59,7 @@ Constraints
 
 Ingestion and Profiling
 - Upload Excel (xlsx)
+- Upload Parquet workbook ZIP (manifest.json + sheets/*.parquet) via POST /upload_parquet_zip
 - Parse all worksheets and read headers and a uniform random sample of rows for type inference and profiling.
 - Parse BUDDY_INFO to build hints and aliases (synonyms, units, KPI names).
 - Create per-sheet/column profiles: dtype, units, cardinality, min/max, missing %, example values, and serialized byte size per worksheet/table for budget decisions.
@@ -314,6 +315,7 @@ API Endpoints (updated v0.2)
 - GET /llm_status?model=fast|llm to probe provider reachability with Authorization-only headers.
 
 - POST /upload: upload Excel; return profile summary and catalog overview.
+- POST /upload_parquet_zip: upload Parquet workbook ZIP (manifest.json + sheets/*.parquet); returns same contract as /upload.
 - GET /profile/{workbookId}: view profiling stats and inferred schema.
 - POST /chat/{workbookId}: send a question; returns answer + provenance + any tabular artifacts.
 - GET /artifact/{id}: stream tables/plots if needed.

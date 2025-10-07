@@ -270,6 +270,84 @@ async def clear_logs(workbookId: str):
 - GET /llm_status?model=fast|llm → probes Scaleway /chat/completions with Authorization-only headers; returns status code and minimal body for diagnostics
 - Decisions enrichment: responses include decisions.model_used to indicate the actual model used by narrative/compression calls (e.g., fallback to FAST model on 403)
 
+4.2) Parquet Workbook Upload (New)
+
+Endpoint
+- POST /upload_parquet_zip → Accepts a ZIP package with Parquet sheets and a manifest.json; returns the same UploadResponse as /upload
+
+Purpose
+- Enable large and language-agnostic ingestion path by scanning Parquet directly (via DuckDB) without converting from Excel first.
+- Preserve column labels and types as stored in Parquet; avoid curated language lists per .clinerules.
+
+Request
+- Content-Type: multipart/form-data
+- Field: file (required)
+- Filename: should end with .zip (e.g., workbook.parquet.zip)
+
+ZIP Layout (required)
+- manifest.json at root with format 4plan.workbook.parquet.v1 (or compatible 4plan.workbook.parquet.*)
+- sheets/<SheetName>.parquet files referenced by manifest.sheets[].file
+
+Manifest Schema (v1)
+```json
+{
+  "format": "4plan.workbook.parquet.v1",
+  "workbook": "source.xlsx",
+  "sheets": [
+    { "name": "SheetA", "file": "sheets/SheetA.parquet" },
+    { "name": "SheetB", "file": "sheets/SheetB.parquet" }
+  ],
+  "metadata": {
+    "buddy_info": {
+      "worksheets": {
+        "SheetA": "Short description and alias hints …",
+        "SheetB": "…"
+      }
+    }
+  }
+}
+```
+
+Server Behavior
+- Creates a per-session workbookId and temp directory; extracts the zip to a unique temp path retained until session destroy.
+- For each sheet:
+  - Creates a DuckDB view named {workbookId}__{sheet} (spaces → underscores) over the Parquet file using read_parquet().
+  - Adds to session.sheet_tables and logs ingestion/parquet_view_created.
+- Profiling:
+  - Loads a DataFrame via SELECT * FROM "view" to reuse the existing profiler.
+  - Computes SheetProfile (row_count, columns with dtype, byte_size).
+- BUDDY_INFO:
+  - If present under metadata.buddy_info.worksheets, uses that mapping as sess.buddy_info.
+- Response: UploadResponse { workbookId, profileSummary: { sheetCount, sheets, hasBuddyInfo, ingestionMs } }
+
+Validation and Errors
+- 400 if:
+  - file not .zip
+  - manifest.json missing or invalid JSON
+  - manifest.format not starting with 4plan.workbook.parquet.
+  - manifest.sheets missing/empty or referenced file path not found
+- Logs leveled with stage=ingestion/profiling and events: parquet_zip_received, parquet_zip_extracted, parquet_view_created, sheet_profiled, upload_done; error events include zip_extract_error, manifest_parse_error, parquet_view_error.
+
+Security and Cleanup
+- Temp directory path recorded per session and removed on session destroy (best effort).
+- No network in profiling path; DuckDB read_parquet only touches files within the extracted temp dir.
+- Language policy remains data-driven (no curated word-lists).
+
+Example Router Sketch
+```python
+# app/routes/upload.py
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from ..models import UploadResponse
+
+router = APIRouter()
+
+@router.post("/upload_parquet_zip", response_model=UploadResponse)
+async def upload_parquet_zip(file: UploadFile = File(...)) -> UploadResponse:
+    # Validates .zip, manifest.json (format 4plan.workbook.parquet.*),
+    # creates DuckDB views over Parquet, profiles, returns UploadResponse.
+    ...
+```
+
 5) ScriptSpec and VisualizationSpec
 Pydantic Models (models.py)
 ```python
